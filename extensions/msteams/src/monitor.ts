@@ -90,9 +90,9 @@ export async function monitorMSTeamsProvider(
 
   try {
     const allowEntries =
-      allowFrom?.map((entry) => cleanAllowEntry(String(entry))).filter(
-        (entry) => entry && entry !== "*",
-      ) ?? [];
+      allowFrom
+        ?.map((entry) => cleanAllowEntry(String(entry)))
+        .filter((entry) => entry && entry !== "*") ?? [];
     if (allowEntries.length > 0) {
       const { additions } = await resolveAllowlistUsers("msteams users", allowEntries);
       allowFrom = mergeAllowlist({ existing: allowFrom, additions });
@@ -233,6 +233,52 @@ export async function monitorMSTeamsProvider(
 
   // Create Express server
   const expressApp = express.default();
+
+  // Add request logging middleware (before JWT auth so we can see all requests)
+  expressApp.use((req, res, next) => {
+    const start = Date.now();
+
+    // Capture request body preview
+    let reqBodyPreview = "";
+    if (req.body) {
+      const bodyStr = JSON.stringify(req.body);
+      reqBodyPreview = bodyStr.substring(0, 100);
+    }
+
+    log.info("msteams incoming request", {
+      method: req.method,
+      path: req.path,
+      hasAuth: !!req.headers.authorization,
+      authPreview: req.headers.authorization?.substring(0, 20) || "none",
+      ip: req.ip,
+      bodyPreview: reqBodyPreview || "(empty)",
+    });
+
+    // Log response
+    const originalSend = res.send;
+    res.send = function (data) {
+      const duration = Date.now() - start;
+
+      // Get response preview
+      let resPreview = "";
+      if (data) {
+        const dataStr = typeof data === "string" ? data : JSON.stringify(data);
+        resPreview = dataStr.substring(0, 100);
+      }
+
+      log.info("msteams response", {
+        method: req.method,
+        path: req.path,
+        status: res.statusCode,
+        duration: `${duration}ms`,
+        bodyPreview: resPreview || "(empty)",
+      });
+      return originalSend.call(this, data);
+    };
+
+    next();
+  });
+
   expressApp.use(express.json());
   expressApp.use(authorizeJWT(authConfig));
 

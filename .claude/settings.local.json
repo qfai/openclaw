@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(where:*)",
+      "Bash(node --version:*)",
+      "Bash(npm:*)",
+      "Bash(pnpm exec openclaw plugins install:*)",
+      "Bash(pnpm build:*)",
+      "Bash(node:*)",
+      "Bash(dir:*)",
+      "Bash(curl -X POST https://intermixedly-septilateral-jonah.ngrok-free.dev/api/messages -H \"Content-Type: application/json\" -d \"{\"\"type\"\":\"\"message\"\",\"\"text\"\":\"\"hi\"\"}\" -v)"
+    ]
+  }
+}

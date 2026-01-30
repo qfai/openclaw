@@ -1,4 +1,16 @@
 #!/bin/sh
+# Cross-platform pre-commit hook
+# On Windows, delegate to PowerShell; on Unix, run node directly
+
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null)
 [ -z "$ROOT" ] && exit 0
-node "$ROOT/scripts/format-staged.js"
+
+# Detect Windows (MSYS/MinGW/Git Bash)
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+        exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$ROOT/git-hooks/pre-commit.ps1"
+        ;;
+    *)
+        node "$ROOT/scripts/format-staged.js"
+        ;;
+esac

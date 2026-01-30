@@ -79,12 +79,18 @@ export async function runCommandWithTimeout(
     if (resolvedEnv.npm_config_fund == null) resolvedEnv.npm_config_fund = "false";
   }
 
+  // On Windows, npm/pnpm/yarn are .cmd files that need shell execution
+  const isWindows = process.platform === "win32";
+  const command = argv[0];
+  const needsShell = isWindows && (command === "npm" || command === "pnpm" || command === "yarn");
+
   const stdio = resolveCommandStdio({ hasInput, preferInherit: true });
   const child = spawn(argv[0], argv.slice(1), {
     stdio,
     cwd,
     env: resolvedEnv,
     windowsVerbatimArguments,
+    shell: needsShell,
   });
   // Spawn with inherited stdin (TTY) so tools like `pi` stay interactive when needed.
   return await new Promise((resolve, reject) => {
