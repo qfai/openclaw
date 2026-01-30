@@ -11,7 +11,7 @@ provision:
   # Automates the creation of a Teams app registration and saves the App ID to an environment file.
   - uses: teamsApp/create
     with:
-        name: CoffeeAgent${{APP_NAME_SUFFIX}}
+        name: moltbot${{APP_NAME_SUFFIX}}
     writeToEnvironmentFile:
         teamsAppId: TEAMS_APP_ID
 
@@ -19,7 +19,7 @@ provision:
   - uses: aadApp/create
     with:
       # The Microsoft Entra application's display name
-      name: CoffeeAgent${{APP_NAME_SUFFIX}}
+      name: moltbot${{APP_NAME_SUFFIX}}
       generateClientSecret: true
       generateServicePrincipal: true
       signInAudience: AzureADMultipleOrgs
@@ -34,14 +34,15 @@ provision:
   # Automates the creation and configuration of a Bot Framework registration which is required for a bot.
   # This configures the bot to use the Azure AD app registration created in the previous step.
   # Microsoft 365 Agents Toolkit automatically creates a local Dev Tunnel URL and updates BOT_ENDPOINT when debugging (F5).
-  - uses: botFramework/create
+  - uses: arm/deploy
     with:
-        botId: ${{BOT_ID}}
-        name: CoffeeAgent
-        messagingEndpoint: ${{BOT_ENDPOINT}}/api/messages
-        description: ''
-        channels:
-            - name: msteams
+      subscriptionId: ${{AZURE_SUBSCRIPTION_ID}}
+      resourceGroupName: ${{AZURE_RESOURCE_GROUP_NAME}}
+      templates:
+        - path: ./infra/azure-local.bicep
+          parameters: ./infra/azure-local.parameters.json
+          deploymentName: Deploy-local-bot-infrastructure
+      bicepCliVersion: v0.38.33
 
   # Optional: Automates schema and error checking of the Teams app manifest and outputs the results in the console.
   - uses: teamsApp/validateManifest

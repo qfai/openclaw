@@ -5,64 +5,47 @@
     "_generator": {
       "name": "bicep",
       "version": "0.38.33.27573",
-      "templateHash": "16409597920477405192"
+      "templateHash": "14615802961261229961"
     }
   },
   "parameters": {
     "botName": {
       "type": "string",
       "metadata": {
-        "description": "Name of the bot (used for display and resource naming)"
+        "description": "Name of the bot"
       }
     },
     "botId": {
       "type": "string",
       "metadata": {
-        "description": "The Bot ID (Microsoft App ID) - provided by Microsoft 365 Agents Toolkit"
+        "description": "The Bot ID (Microsoft App ID) - created by M365 Agents Toolkit"
       }
     },
     "botEndpoint": {
       "type": "string",
       "metadata": {
-        "description": "Bot messaging endpoint (dev tunnel URL, e.g., https://abc123.devtunnels.ms:5000/api/messages)"
+        "description": "Bot messaging endpoint"
       }
     },
     "tenantId": {
       "type": "string",
       "metadata": {
-        "description": "Tenant ID for single-tenant bot configuration"
-      }
-    },
-    "location": {
-      "type": "string",
-      "defaultValue": "[resourceGroup().location]",
-      "metadata": {
-        "description": "Location for all resources"
+        "description": "Tenant ID"
       }
     },
     "botServiceSku": {
       "type": "string",
       "defaultValue": "F0",
       "metadata": {
-        "description": "The SKU for the Bot Service (F0 for local development)"
-      }
-    },
-    "ssoAppId": {
-      "type": "string",
-      "defaultValue": "00000000-0000-0000-0000-000000000000",
-      "metadata": {
-        "description": "SSO App ID - use 00000000-0000-0000-0000-000000000000 for first-time deployment, provide actual GUID to skip SSO/OAuth creation"
+        "description": "Bot Service SKU"
       }
     }
-  },
-  "variables": {
-    "botServiceName": "[format('{0}-local', parameters('botName'))]"
   },
   "resources": [
     {
       "type": "Microsoft.BotService/botServices",
       "apiVersion": "2021-03-01",
-      "name": "[variables('botServiceName')]",
+      "name": "[parameters('botName')]",
       "kind": "azurebot",
       "location": "global",
       "properties": {
@@ -74,22 +57,25 @@
       },
       "sku": {
         "name": "[parameters('botServiceSku')]"
-      },
-      "dependsOn": [
-        "[resourceId('Microsoft.Resources/deployments', 'deploy-bot-service-principal-local')]"
-      ]
+      }
     },
     {
       "type": "Microsoft.BotService/botServices/channels",
       "apiVersion": "2021-03-01",
-      "name": "[format('{0}/{1}', variables('botServiceName'), 'MsTeamsChannel')]",
+      "name": "[format('{0}/{1}', parameters('botName'), 'MsTeamsChannel')]",
       "location": "global",
       "properties": {
         "channelName": "MsTeamsChannel"
       },
       "dependsOn": [
-        "[resourceId('Microsoft.BotService/botServices', variables('botServiceName'))]"
+        "[resourceId('Microsoft.BotService/botServices', parameters('botName'))]"
       ]
     }
-  ]
+  ],
+  "outputs": {
+    "botServiceName": {
+      "type": "string",
+      "value": "[parameters('botName')]"
+    }
+  }
 }

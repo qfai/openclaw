@@ -1,7 +1,5 @@
-// Local Development Bicep - Two App Security Model
-// App 1: Bot App (created by M365 Agents Toolkit) - uses client secret for Bot Service authentication
-// App 2: SSO App (created by this Bicep) - uses federated credentials for user authentication
-// This deploys: Bot Service Principal → SSO App Registration → Azure Bot Service → OAuth Connections
+// Local Development Bicep - Azure Bot Service for local debugging
+// Creates an Azure Bot Service that points to your dev tunnel endpoint
 
 targetScope = 'resourceGroup'
 
@@ -17,17 +15,13 @@ param botEndpoint string
 @description('Tenant ID')
 param tenantId string
 
-@description('Location for all resources')
-param location string = resourceGroup().location
-
 @description('Bot Service SKU')
 param botServiceSku string = 'F0'
 
 // ========================================
-// STEP 2: Create Azure Bot Service (First-time only)
+// Azure Bot Service
 // ========================================
-// Uses Bot App (with client secret) for authentication
-resource botService 'Microsoft.BotService/botServices@2021-03-01' = if (isFirstTimeDeployment) {
+resource botService 'Microsoft.BotService/botServices@2021-03-01' = {
   kind: 'azurebot'
   location: 'global'
   name: botName
@@ -42,18 +36,17 @@ resource botService 'Microsoft.BotService/botServices@2021-03-01' = if (isFirstT
     name: botServiceSku
   }
 }
+
 // ========================================
-// STEP 7: Update Bot Endpoint (Always - for dev tunnel changes)
+// Teams Channel
 // ========================================
-// This runs on every deployment to update the bot endpoint with the latest dev tunnel URL
-module updateBotEndpoint 'modules/update-bot-endpoint.bicep' = if (!isFirstTimeDeployment) {
-  name: 'update-bot-endpoint-local'
-  params: {
-    botServiceName: botName
-    botAppId: botId
-    botEndpoint: botEndpoint
-    botAppTenantId: tenantId
-    botDisplayName: botName
-    botServiceSku: botServiceSku
+resource teamsChannel 'Microsoft.BotService/botServices/channels@2021-03-01' = {
+  parent: botService
+  name: 'MsTeamsChannel'
+  location: 'global'
+  properties: {
+    channelName: 'MsTeamsChannel'
   }
 }
+
+output botServiceName string = botService.name
