@@ -58,15 +58,27 @@ function filterOutPartialTargets(targets, partialTargets) {
 }
 
 function resolveOxfmtCommand(repoRoot) {
-  const binName = process.platform === "win32" ? "oxfmt.cmd" : "oxfmt";
-  const local = path.join(repoRoot, "node_modules", ".bin", binName);
-  if (fs.existsSync(local)) {
-    return { command: local, args: [] };
+  // On Windows, use npx to avoid shell: true with .cmd files
+  if (process.platform === "win32") {
+    const npx = path.join(repoRoot, "node_modules", ".bin", "npx.cmd");
+    if (fs.existsSync(npx)) {
+      return { command: "npx", args: ["oxfmt"], useShell: false };
+    }
+    // Fall back to direct oxfmt.cmd with shell
+    const local = path.join(repoRoot, "node_modules", ".bin", "oxfmt.cmd");
+    if (fs.existsSync(local)) {
+      return { command: local, args: [], useShell: true };
+    }
+  } else {
+    const local = path.join(repoRoot, "node_modules", ".bin", "oxfmt");
+    if (fs.existsSync(local)) {
+      return { command: local, args: [], useShell: false };
+    }
   }
 
   const result = spawnSync("oxfmt", ["--version"], { stdio: "ignore" });
   if (result.status === 0) {
-    return { command: "oxfmt", args: [] };
+    return { command: "oxfmt", args: [], useShell: false };
   }
 
   return null;
@@ -82,7 +94,7 @@ function formatFiles(repoRoot, oxfmt, files) {
   const result = spawnSync(oxfmt.command, ["--write", ...oxfmt.args, ...files], {
     cwd: repoRoot,
     stdio: "inherit",
-    shell: process.platform === "win32",
+    shell: oxfmt.useShell ?? false,
   });
   return result.status === 0;
 }
