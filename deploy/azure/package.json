@@ -1,0 +1,16 @@
+{
+  "name": "openclaw-azure-deploy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OpenClaw wrapper for Azure App Service deployment",
+  "main": "startup.js",
+  "scripts": {
+    "start": "node startup.js"
+  },
+  "dependencies": {
+    "@openclaw/cli": "latest"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
