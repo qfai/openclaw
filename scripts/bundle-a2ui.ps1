@@ -14,10 +14,14 @@ try {
     $A2UI_APP_DIR = Join-Path $ROOT_DIR "apps\shared\OpenClawKit\Tools\CanvasA2UI"
 
     # Docker builds exclude vendor/apps via .dockerignore.
-    # In that environment we must keep the prebuilt bundle.
-    if (-not (Test-Path $A2UI_RENDERER_DIR) -or -not (Test-Path $A2UI_APP_DIR)) {
-        Write-Host "A2UI sources missing; keeping prebuilt bundle."
-        exit 0
+    # In that environment we can keep a prebuilt bundle only if it exists.
+    if (-not (Test-Path $A2UI_RENDERER_DIR -PathType Container) -or -not (Test-Path $A2UI_APP_DIR -PathType Container)) {
+        if (Test-Path $OUTPUT_FILE -PathType Leaf) {
+            Write-Host "A2UI sources missing; keeping prebuilt bundle."
+            exit 0
+        }
+        Write-Error "A2UI sources missing and no prebuilt bundle found at: $OUTPUT_FILE"
+        exit 1
     }
 
     $INPUT_PATHS = @(
@@ -72,7 +76,8 @@ process.stdout.write(hash.digest("hex"));
 '@
 
     $env:ROOT_DIR = $ROOT_DIR
-    $current_hash = $nodeScript | node --input-type=module - $INPUT_PATHS
+    $current_hash = $nodeScript | & node --input-type=module - @INPUT_PATHS
+    if ($LASTEXITCODE -ne 0) { throw "Node hash computation failed" }
 
     if (Test-Path $HASH_FILE) {
         $previous_hash = Get-Content $HASH_FILE -Raw
@@ -86,7 +91,12 @@ process.stdout.write(hash.digest("hex"));
     pnpm -s exec tsc -p (Join-Path $A2UI_RENDERER_DIR "tsconfig.json")
     if ($LASTEXITCODE -ne 0) { throw "TypeScript compilation failed" }
 
-    rolldown -c (Join-Path $A2UI_APP_DIR "rolldown.config.mjs")
+    $rolldownConfig = Join-Path $A2UI_APP_DIR "rolldown.config.mjs"
+    if (Get-Command rolldown -ErrorAction SilentlyContinue) {
+        & rolldown -c $rolldownConfig
+    } else {
+        & pnpm -s dlx rolldown -c $rolldownConfig
+    }
     if ($LASTEXITCODE -ne 0) { throw "Rolldown bundling failed" }
 
     Set-Content -Path $HASH_FILE -Value $current_hash -NoNewline
